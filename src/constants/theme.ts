@@ -1,5 +1,18 @@
 import { Platform } from 'react-native';
 
+export const BrandPalette = {
+  background: '#080F1F',
+  surface: '#101B30',
+  input: '#0B1527',
+  border: '#2B3E58',
+  text: '#F4F8FF',
+  muted: '#A4B4CC',
+  mint: '#54E4A8',
+  mintPressed: '#3DCD93',
+  cyan: '#69DCF5',
+  error: '#FFAAA9',
+} as const;
+
 export const Palette = {
   // Brand Base
   deepNavy: '#0A0F1D',

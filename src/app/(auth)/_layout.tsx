@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
-import { Palette } from '@/constants/theme';
+import { BrandPalette } from '@/constants/theme';
 
 export default function AuthLayout() {
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: Palette.deepNavy },
+        contentStyle: { backgroundColor: BrandPalette.background },
         animation: 'fade',
       }}>
       <Stack.Screen name="onboarding" />

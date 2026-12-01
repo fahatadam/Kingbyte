@@ -1,9 +1,18 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Session, User } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
+
+import { signIn, signUp } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database.types';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
+
+type Account = {
+  userId: string;
+  profile: Profile | null;
+  roles: string[];
+};
 
 interface AuthContextType {
   session: Session | null;
@@ -12,153 +21,94 @@ interface AuthContextType {
   roles: string[];
   loading: boolean;
   refreshProfile: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (
-    email: string,
-    password: string,
-    fullName: string,
-    phone: string,
-    referralCode?: string
-  ) => Promise<{ error: Error | null }>;
+  signIn: typeof signIn;
+  signUp: typeof signUp;
   signOut: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+const AuthContext = createContext<AuthContextType | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [roles, setRoles] = useState<string[]>([]);
+  const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const fetchProfileAndRoles = async (userId: string) => {
-    try {
-      const [profileRes, rolesRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase.from('user_roles').select('role').eq('user_id', userId),
-      ]);
-
-      if (profileRes.data) {
-        setProfile(profileRes.data);
-      }
-      if (rolesRes.data) {
-        setRoles(rolesRes.data.map((r) => r.role));
-      }
-    } catch (e) {
-      console.error('[Auth] Error fetching profile/roles:', e);
-    }
-  };
+  const profileRequest = useRef<AbortController | null>(null);
+  const user = session?.user ?? null;
+  const userId = user?.id;
 
   useEffect(() => {
-    // 1. Initial session load
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfileAndRoles(session.user.id).finally(() => setLoading(false));
-      } else {
-        setLoading(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setLoading(false);
+      if (!nextSession) {
+        profileRequest.current?.abort();
+        setAccount(null);
       }
     });
 
-    // 2. Auth state subscription
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (_event, newSession) => {
-        setSession(newSession);
-        setUser(newSession?.user ?? null);
-        if (newSession?.user) {
-          await fetchProfileAndRoles(newSession.user.id);
-        } else {
-          setProfile(null);
-          setRoles([]);
-        }
-        setLoading(false);
-      }
-    );
+    return () => subscription.unsubscribe();
+  }, []);
 
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    function updateAutoRefresh(state: AppStateStatus) {
+      if (state === 'active') {
+        void supabase.auth.startAutoRefresh();
+      } else {
+        void supabase.auth.stopAutoRefresh();
+      }
+    }
+
+    const subscription = AppState.addEventListener('change', updateAutoRefresh);
+    if (AppState.currentState) updateAutoRefresh(AppState.currentState);
     return () => {
-      authListener.subscription.unsubscribe();
+      subscription.remove();
+      void supabase.auth.stopAutoRefresh();
     };
   }, []);
 
-  const refreshProfile = async () => {
-    if (user?.id) {
-      await fetchProfileAndRoles(user.id);
-    }
-  };
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
 
-  const signIn = async (email: string, password: string) => {
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      return { error: error ? new Error(error.message) : null };
-    } catch (e: any) {
-      return { error: e };
-    }
-  };
+    profileRequest.current?.abort();
+    const request = new AbortController();
+    profileRequest.current = request;
 
-  const signUp = async (
-    email: string,
-    password: string,
-    fullName: string,
-    phone: string,
-    referralCode?: string
-  ) => {
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            full_name: fullName.trim(),
-            phone: phone.trim(),
-            referral_code: referralCode?.trim() || undefined,
-          },
-        },
-      });
-
-      if (error) return { error: new Error(error.message) };
-
-      // If referral code was provided and user was created, track referrer
-      if (data.user && referralCode?.trim()) {
-        const { data: referrer } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('referral_code', referralCode.trim().toUpperCase())
-          .maybeSingle();
-
-        if (referrer) {
-          await supabase
-            .from('profiles')
-            .update({ referred_by: referrer.id })
-            .eq('id', data.user.id);
-        }
+    await Promise.all([
+      supabase.from('profiles').select('*').eq('id', userId).abortSignal(request.signal).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', userId).abortSignal(request.signal),
+    ]).then(([profile, roles]) => {
+      if (!request.signal.aborted) {
+        setAccount({
+          userId,
+          profile: profile.data ?? null,
+          roles: roles.data?.map(({ role }) => role) ?? [],
+        });
       }
+    }, () => {
+      // The session remains usable if profile data is temporarily unavailable.
+    });
+  }, [userId]);
 
-      return { error: null };
-    } catch (e: any) {
-      return { error: e };
-    }
-  };
+  useEffect(() => {
+    void refreshProfile();
+    return () => profileRequest.current?.abort();
+  }, [refreshProfile]);
 
-  const signOut = async () => {
+  async function signOut() {
     await supabase.auth.signOut();
-    setSession(null);
-    setUser(null);
-    setProfile(null);
-    setRoles([]);
-  };
+  }
+
+  const currentAccount = account?.userId === userId ? account : null;
 
   return (
     <AuthContext.Provider
       value={{
         session,
         user,
-        profile,
-        roles,
+        profile: currentAccount?.profile ?? null,
+        roles: currentAccount?.roles ?? [],
         loading,
         refreshProfile,
         signIn,

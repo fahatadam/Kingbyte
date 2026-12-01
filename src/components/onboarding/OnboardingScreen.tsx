@@ -14,7 +14,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { OnboardingArtwork, onboardingColors, type ArtworkKind } from './OnboardingArtwork';
+import { BrandPalette as onboardingColors } from '@/constants/theme';
+
+import { OnboardingArtwork, type ArtworkKind } from './OnboardingArtwork';
 
 const pages = [
   {

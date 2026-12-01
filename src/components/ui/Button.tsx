@@ -8,12 +8,12 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { BrandPalette, Palette, Radius, Spacing } from '@/constants/theme';
 
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'accent' | 'outline' | 'ghost' | 'danger';
+  variant?: 'primary' | 'accent' | 'brand' | 'outline' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   disabled?: boolean;
@@ -37,6 +37,9 @@ export function Button({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ busy: loading, disabled: isDisabled }}
       onPress={onPress}
       disabled={isDisabled}
       style={({ pressed }) => [
@@ -50,7 +53,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'accent' ? '#000000' : Palette.white}
+          color={variant === 'accent' || variant === 'brand' ? BrandPalette.background : Palette.white}
         />
       ) : (
         <View style={styles.contentRow}>
@@ -103,6 +106,12 @@ const styles = StyleSheet.create({
   pressed_accent: {
     backgroundColor: Palette.goldDark,
   },
+  brand: {
+    backgroundColor: BrandPalette.mint,
+  },
+  pressed_brand: {
+    backgroundColor: BrandPalette.mintPressed,
+  },
   outline: {
     backgroundColor: 'transparent',
     borderWidth: 1,
@@ -130,6 +139,10 @@ const styles = StyleSheet.create({
   },
   text_accent: {
     color: '#0A0F1D',
+    fontWeight: '700',
+  },
+  text_brand: {
+    color: BrandPalette.background,
     fontWeight: '700',
   },
   text_outline: {

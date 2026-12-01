@@ -1,13 +1,7 @@
 import { ReceiptText, Tv, Wallet, Wifi, Zap } from 'lucide-react-native';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-export const onboardingColors = {
-  background: '#080F1F',
-  text: '#F4F8FF',
-  muted: '#A4B4CC',
-  mint: '#54E4A8',
-  cyan: '#69DCF5',
-} as const;
+import { BrandPalette as onboardingColors } from '@/constants/theme';
 
 const carriers = [
   { name: 'MTN', image: require('@/assets/images/onboarding/mtn.png') },

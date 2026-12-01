@@ -7,10 +7,13 @@ import {
   StyleSheet,
   ViewStyle,
 } from 'react-native';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { BrandPalette, Palette, Radius, Spacing } from '@/constants/theme';
 
 interface InputProps extends TextInputProps {
+  ref?: React.Ref<TextInput>;
+  appearance?: 'default' | 'auth';
   label?: string;
+  hint?: string;
   error?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -18,7 +21,10 @@ interface InputProps extends TextInputProps {
 }
 
 export function Input({
+  ref,
+  appearance = 'default',
   label,
+  hint,
   error,
   leftIcon,
   rightIcon,
@@ -29,20 +35,26 @@ export function Input({
   ...props
 }: InputProps) {
   const [isFocused, setIsFocused] = useState(false);
+  const auth = appearance === 'auth';
 
   return (
-    <View style={[styles.container, containerStyle]}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+    <View style={[styles.container, auth && styles.authContainer, containerStyle]}>
+      {label ? <Text style={[styles.label, auth && styles.authLabel]}>{label}</Text> : null}
       <View
         style={[
           styles.inputWrapper,
-          isFocused && styles.focused,
-          Boolean(error) && styles.errorWrapper,
+          auth && styles.authWrapper,
+          isFocused && (auth ? styles.authFocused : styles.focused),
+          Boolean(error) && (auth ? styles.authErrorWrapper : styles.errorWrapper),
         ]}>
-        {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}
+        {leftIcon ? <View aria-hidden style={styles.leftIcon}>{leftIcon}</View> : null}
         <TextInput
-          placeholderTextColor={Palette.textMuted}
-          style={[styles.input, style]}
+          ref={ref}
+          accessibilityLabel={label}
+          accessibilityHint={error || hint}
+          placeholderTextColor={auth ? '#879BB8' : Palette.textMuted}
+          underlineColorAndroid={auth ? 'transparent' : undefined}
+          style={[styles.input, auth && styles.authInput, style]}
           onFocus={(e) => {
             setIsFocused(true);
             onFocus?.(e);
@@ -55,7 +67,11 @@ export function Input({
         />
         {rightIcon ? <View style={styles.rightIcon}>{rightIcon}</View> : null}
       </View>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.errorText, auth && styles.authErrorText]}>{error}</Text>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -101,5 +117,44 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Palette.danger,
     marginTop: Spacing.xxs,
+  },
+  authContainer: {
+    marginBottom: 0,
+  },
+  authLabel: {
+    color: BrandPalette.text,
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  authWrapper: {
+    minHeight: 53,
+    height: 'auto',
+    borderRadius: 13,
+    backgroundColor: BrandPalette.input,
+    borderColor: BrandPalette.border,
+  },
+  authFocused: {
+    borderColor: BrandPalette.cyan,
+  },
+  authErrorWrapper: {
+    borderColor: BrandPalette.error,
+  },
+  authInput: {
+    minWidth: 0,
+    color: BrandPalette.text,
+    paddingVertical: 13,
+    fontSize: 16,
+  },
+  authErrorText: {
+    color: BrandPalette.error,
+    marginTop: 5,
+    lineHeight: 18,
+  },
+  hint: {
+    color: BrandPalette.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 5,
   },
 });
