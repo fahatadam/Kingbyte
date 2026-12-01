@@ -8,14 +8,11 @@ import {
   Switch,
   Alert,
 } from 'react-native';
-import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import {
   User,
-  Shield,
   KeyRound,
   Fingerprint,
-  Share2,
   Copy,
   HelpCircle,
   LogOut,
@@ -25,7 +22,6 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { useWallet } from '@/hooks/use-wallet';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,7 +37,6 @@ export default function ProfileScreen() {
 
   const referralCode = profile?.referral_code || 'KINGBYTE';
   const dailyLimit = Number(wallet?.daily_limit ?? 50000);
-  const monthlyLimit = Number(wallet?.monthly_limit ?? 300000);
 
   const copyReferral = async () => {
     await Clipboard.setStringAsync(referralCode);
@@ -56,10 +51,7 @@ export default function ProfileScreen() {
       {
         text: 'Log Out',
         style: 'destructive',
-        onPress: async () => {
-          await signOut();
-          router.replace('/(auth)/login');
-        },
+        onPress: signOut,
       },
     ]);
   };

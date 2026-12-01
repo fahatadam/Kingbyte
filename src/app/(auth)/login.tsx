@@ -5,10 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Alert,
 } from 'react-native';
-import { router, Link } from 'expo-router';
-import { Mail, Lock, ShieldCheck, ArrowRight } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Mail, Lock, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '@/hooks/use-auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -38,8 +37,6 @@ export default function LoginScreen() {
 
     if (signInError) {
       setError(signInError.message || 'Login failed. Please check credentials.');
-    } else {
-      router.replace('/(tabs)' as any);
     }
   };
 
@@ -89,7 +86,7 @@ export default function LoginScreen() {
           />
 
           <View style={styles.footerRow}>
-            <Text style={styles.footerText}>Don't have an account? </Text>
+            <Text style={styles.footerText}>Don&apos;t have an account? </Text>
             <Pressable onPress={() => router.push('/(auth)/register')}>
               <Text style={styles.linkText}>Register here</Text>
             </Pressable>
