@@ -19,16 +19,16 @@ export default function OnboardingRoute() {
     };
   }, []);
 
-  async function finish(destination: 'login' | 'register') {
+  async function finish() {
     if (leaving.current) return;
 
     leaving.current = true;
     await completeOnboarding();
-    router.replace(destination === 'register' ? '/(auth)/register' : '/(auth)/login');
+    router.replace('/(auth)/login');
   }
 
   if (completed === null) return null;
   if (completed) return <Redirect href="/(auth)/login" />;
 
-  return <OnboardingScreen onSignIn={() => finish('login')} onGetStarted={() => finish('register')} />;
+  return <OnboardingScreen onFinish={finish} />;
 }

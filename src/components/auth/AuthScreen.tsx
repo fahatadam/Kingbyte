@@ -25,7 +25,7 @@ type AuthScreenProps = {
   children: ReactNode;
 };
 
-function Wordmark({ wide = false }: { wide?: boolean }) {
+export function Wordmark({ wide = false }: { wide?: boolean }) {
   return (
     <View style={[styles.wordmark, wide && styles.wideWordmark]}>
       <Image

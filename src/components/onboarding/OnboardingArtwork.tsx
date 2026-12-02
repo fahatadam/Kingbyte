@@ -1,265 +1,417 @@
-import { ReceiptText, Tv, Wallet, Wifi, Zap } from 'lucide-react-native';
+import {
+  Check,
+  GraduationCap,
+  MessageSquareText,
+  Nfc,
+  ShieldCheck,
+  Smartphone,
+  Tv,
+  Wallet,
+  Wifi,
+  Zap,
+} from 'lucide-react-native';
+import { memo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { BrandPalette as onboardingColors } from '@/constants/theme';
+import { AuthPalette, authBodyFont, authDisplayFont, authGradient } from '@/constants/auth-theme';
 
-const carriers = [
-  { name: 'MTN', image: require('@/assets/images/onboarding/mtn.png') },
-  { name: 'Airtel', image: require('@/assets/images/onboarding/airtel.png') },
-  { name: 'Glo', image: require('@/assets/images/onboarding/glo.png') },
-  { name: '9mobile', image: require('@/assets/images/onboarding/9mobile.png') },
+const logo = require('@/assets/images/onboarding/kingbyte.png');
+
+const services = [
+  { Icon: Smartphone, label: 'Airtime' },
+  { Icon: Wifi, label: 'Mobile data' },
+  { Icon: Zap, label: 'Electricity' },
+  { Icon: Tv, label: 'Cable TV' },
+  { Icon: GraduationCap, label: 'Exam PINs' },
+  { Icon: MessageSquareText, label: 'Bulk SMS' },
 ];
 
-export type ArtworkKind = 'data' | 'bills' | 'wallet';
+const dashboardRows = [services.slice(0, 3), services.slice(3)];
+const canvasWidth = 336;
+const canvasHeight = 238;
 
-export function OnboardingArtwork({ kind, height }: { kind: ArtworkKind; height: number }) {
-  const orbitSize = height * 0.87;
+export type ArtworkKind = 'welcome' | 'services' | 'trust';
+
+export const OnboardingArtwork = memo(function OnboardingArtwork({
+  kind,
+  width,
+  height,
+}: {
+  kind: ArtworkKind;
+  width: number;
+  height: number;
+}) {
+  const scale = Math.min(1.12, (width - 12) / canvasWidth, (height - 10) / canvasHeight);
 
   return (
-    <View aria-hidden style={[styles.artwork, { height }]}>
-      <Image
-        source={require('@/assets/images/onboarding/hero-background.jpg')}
-        resizeMode="cover"
-        style={styles.backdrop}
-      />
-      <View style={[styles.orbit, { width: orbitSize, height: orbitSize }]} />
-      <View style={[styles.orbit, { width: orbitSize * 1.22, height: orbitSize * 1.22 }]} />
-
-      {kind === 'data' && <DataArtwork />}
-      {kind === 'bills' && <BillsArtwork />}
-      {kind === 'wallet' && <WalletArtwork />}
-    </View>
-  );
-}
-
-function DataArtwork() {
-  return (
-    <View style={styles.artworkContent}>
-      <View style={[styles.card, styles.dataCard]}>
-        <View style={styles.cardHeading}>
-          <View style={styles.iconTile}>
-            <Wifi color={onboardingColors.cyan} size={22} />
-          </View>
-          <Text allowFontScaling={false} style={styles.cardLabel}>Data bundle</Text>
-        </View>
-        <View style={styles.dataAmountRow}>
-          <Text allowFontScaling={false} style={styles.dataAmount}>
-            5<Text style={styles.dataUnit}> GB</Text>
-          </Text>
-          <View style={styles.signal}>
-            {[8, 14, 20, 26].map((barHeight) => (
-              <View key={barHeight} style={[styles.signalBar, { height: barHeight }]} />
-            ))}
-          </View>
-        </View>
-      </View>
-      <View style={styles.carrierStrip}>
-        {carriers.map((carrier) => (
-          <Image key={carrier.name} source={carrier.image} style={styles.carrierLogo} />
-        ))}
+    <View aria-hidden style={[styles.stage, { height }]}>
+      <View style={[styles.canvas, { transform: [{ scale }] }]}>
+        {kind === 'welcome' && <WelcomeArtwork />}
+        {kind === 'services' && <ServicesArtwork />}
+        {kind === 'trust' && <TrustArtwork />}
       </View>
     </View>
   );
-}
+});
 
-const billTypes = [
-  { name: 'Electricity', Icon: Zap, color: onboardingColors.mint },
-  { name: 'Cable TV', Icon: Tv, color: onboardingColors.cyan },
-];
+function WelcomeArtwork() {
+  const tokenPositions = [styles.airtimeToken, styles.dataToken, styles.powerToken, styles.tvToken];
 
-function BillsArtwork() {
   return (
-    <View style={styles.artworkContent}>
-      {billTypes.map(({ name, Icon, color }) => (
-        <View key={name} style={[styles.card, styles.billCard]}>
-          <View style={styles.iconTile}>
-            <Icon color={color} size={22} />
+    <>
+      <View style={[styles.paper, styles.paymentBacking]} />
+      <View style={[styles.gradientCard, styles.paymentCard]}>
+        <View style={styles.cardTop}>
+          <View style={styles.cardBrand}>
+            <Image source={logo} style={styles.cardLogo} />
+            <Text allowFontScaling={false} style={styles.cardName}>Kingbyte</Text>
           </View>
-          <Text allowFontScaling={false} style={styles.billLabel}>{name}</Text>
-          <View style={[styles.billDot, { backgroundColor: color }]} />
+          <Nfc size={21} color={AuthPalette.white} strokeWidth={1.7} />
+        </View>
+        <Text allowFontScaling={false} style={styles.paymentLabel}>Digital payments</Text>
+        <View style={styles.cardAccent} />
+      </View>
+      {services.slice(0, 4).map(({ Icon, label }, index) => (
+        <View key={label} style={[styles.paper, styles.serviceToken, tokenPositions[index]]}>
+          <View style={styles.tokenFill}>
+            <Icon size={20} color={AuthPalette.primary} strokeWidth={1.85} />
+          </View>
         </View>
       ))}
-    </View>
+    </>
   );
 }
 
-function WalletArtwork() {
+function ServicesArtwork() {
   return (
-    <View style={styles.artworkContent}>
-      <View style={[styles.card, styles.walletCard]}>
-        <View style={styles.walletOrbit} />
-        <View style={[styles.walletOrbit, styles.walletOrbitInner]} />
-        <View style={styles.walletHeading}>
-          <Text allowFontScaling={false} style={styles.cardLabel}>Wallet balance</Text>
-          <Wallet color={onboardingColors.cyan} size={21} />
+    <>
+      <View style={[styles.paper, styles.dashboardBacking]} />
+      <View style={[styles.paper, styles.dashboard]}>
+        <View style={styles.dashboardHeader}>
+          <View style={styles.cardBrand}>
+            <Image source={logo} style={styles.dashboardLogo} />
+            <Text allowFontScaling={false} style={styles.dashboardName}>Kingbyte</Text>
+          </View>
+          <View style={styles.dashboardWallet}>
+            <Wallet size={13} color={AuthPalette.primary} strokeWidth={1.8} />
+          </View>
         </View>
-        <Text allowFontScaling={false} style={styles.walletAmount}>₦5,000.00</Text>
+        <Text allowFontScaling={false} style={styles.dashboardTitle}>Quick services</Text>
+        {dashboardRows.map((row) => (
+          <View key={row[0].label} style={styles.dashboardRow}>
+            {row.map(({ Icon, label }) => (
+              <View key={label} style={styles.dashboardTile}>
+                <Icon size={18} color={AuthPalette.primary} strokeWidth={1.8} />
+                <Text allowFontScaling={false} style={styles.serviceLabel}>{label}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
       </View>
-      <View style={styles.receipt}>
-        <ReceiptText color={onboardingColors.mint} size={17} />
-        <Text allowFontScaling={false} style={styles.cardLabel}>Transaction history</Text>
+    </>
+  );
+}
+
+function TrustArtwork() {
+  return (
+    <>
+      <View style={[styles.paper, styles.walletBacking]} />
+      <View style={[styles.gradientCard, styles.walletCard]}>
+        <View style={styles.cardBrand}>
+          <Wallet size={17} color={AuthPalette.white} strokeWidth={1.8} />
+          <Text allowFontScaling={false} style={styles.walletLabel}>Wallet balance</Text>
+        </View>
+        <Text allowFontScaling={false} style={styles.walletBalance}>₦12,500.00</Text>
+        <View style={styles.walletAccent} />
       </View>
-    </View>
+      <View style={[styles.paper, styles.shield]}>
+        <View style={styles.shieldFill}>
+          <ShieldCheck size={30} color={AuthPalette.primary} strokeWidth={1.75} />
+        </View>
+      </View>
+      <View style={[styles.paper, styles.confirmation]}>
+        <View style={styles.check}>
+          <Check size={18} color={AuthPalette.navy} strokeWidth={2.4} />
+        </View>
+        <Text allowFontScaling={false} style={styles.confirmationLabel}>Payment successful</Text>
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  artwork: {
-    pointerEvents: 'none',
+  stage: {
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: AuthPalette.field,
+    borderColor: AuthPalette.border,
+    borderWidth: 1,
+    borderRadius: 24,
     overflow: 'hidden',
-    borderRadius: 26,
-    borderColor: '#223653',
-    borderWidth: 1,
-    backgroundColor: '#101D36',
+    pointerEvents: 'none',
   },
-  backdrop: {
+  canvas: {
+    width: canvasWidth,
+    height: canvasHeight,
+    flexShrink: 0,
+  },
+  paper: {
     position: 'absolute',
-    width: '100%',
-    height: '100%',
+    backgroundColor: AuthPalette.white,
+    borderColor: AuthPalette.border,
+    borderWidth: 1,
+    boxShadow: '0 9px 22px rgba(2, 12, 52, 0.12)',
   },
-  orbit: {
+  gradientCard: {
+    ...authGradient,
     position: 'absolute',
-    borderRadius: 999,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(117, 191, 233, 0.21)',
+    borderColor: 'rgba(255, 255, 255, 0.32)',
+    boxShadow: '0 14px 26px rgba(2, 12, 52, 0.22)',
   },
-  artworkContent: {
-    width: '76%',
-    maxWidth: 248,
-    gap: 12,
-    alignItems: 'center',
+  paymentBacking: {
+    width: 208,
+    height: 122,
+    left: 85,
+    top: 69,
+    borderRadius: 18,
+    transform: [{ rotate: '9deg' }],
   },
-  card: {
-    width: '100%',
-    borderWidth: 1,
-    borderColor: '#35577B',
-    borderRadius: 20,
-    boxShadow: '0 12px 26px rgba(0, 7, 22, 0.43)',
+  paymentCard: {
+    width: 213,
+    height: 122,
+    left: 62,
+    top: 58,
+    padding: 15,
+    justifyContent: 'space-between',
+    transform: [{ rotate: '-8deg' }],
   },
-  dataCard: {
-    backgroundColor: '#102747',
-    padding: 16,
-    transform: [{ rotate: '-5deg' }],
-  },
-  cardHeading: {
+  cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'space-between',
   },
-  iconTile: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  cardBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  cardLogo: {
+    width: 27,
+    height: 27,
+    borderRadius: 9,
+  },
+  cardName: {
+    color: AuthPalette.white,
+    fontFamily: authDisplayFont,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  paymentLabel: {
+    color: AuthPalette.white,
+    fontFamily: authDisplayFont,
+    fontSize: 19,
+    fontWeight: '700',
+    letterSpacing: -0.35,
+  },
+  cardAccent: {
+    position: 'absolute',
+    width: 52,
+    height: 2,
+    right: 15,
+    bottom: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.42)',
+    borderRadius: 1,
+  },
+  serviceToken: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#194365',
   },
-  cardLabel: {
-    color: '#ADCDE9',
-    fontSize: 13,
-    fontWeight: '600',
+  tokenFill: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: AuthPalette.field,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dataAmountRow: {
-    marginTop: 8,
+  airtimeToken: {
+    top: 30,
+    left: 22,
+    transform: [{ rotate: '-12deg' }],
+  },
+  dataToken: {
+    top: 22,
+    right: 20,
+    transform: [{ rotate: '10deg' }],
+  },
+  powerToken: {
+    bottom: 23,
+    left: 29,
+    transform: [{ rotate: '-7deg' }],
+  },
+  tvToken: {
+    bottom: 25,
+    right: 23,
+    transform: [{ rotate: '7deg' }],
+  },
+  dashboardBacking: {
+    width: 224,
+    height: 202,
+    left: 63,
+    top: 21,
+    borderRadius: 23,
+    transform: [{ rotate: '8deg' }],
+  },
+  dashboard: {
+    width: 239,
+    left: 47,
+    top: 13,
+    padding: 13,
+    borderRadius: 22,
+    gap: 8,
+  },
+  dashboardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  dataAmount: {
-    fontSize: 38,
-    fontWeight: '800',
-    color: onboardingColors.text,
-  },
-  dataUnit: {
-    fontSize: 23,
-    color: onboardingColors.cyan,
-  },
-  signal: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 4,
-  },
-  signalBar: {
-    width: 5,
-    borderRadius: 3,
-    backgroundColor: onboardingColors.mint,
-  },
-  carrierStrip: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-    backgroundColor: '#0B172B',
-    borderColor: '#2B425E',
-    borderWidth: 1,
-    borderRadius: 15,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    boxShadow: '0 8px 22px rgba(0, 7, 22, 0.46)',
-  },
-  carrierLogo: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: '#F8FAFC',
-  },
-  billCard: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    backgroundColor: '#122848',
+    paddingBottom: 8,
+    borderBottomColor: AuthPalette.border,
+    borderBottomWidth: 1,
   },
-  billLabel: {
-    color: onboardingColors.text,
-    fontSize: 16,
+  dashboardLogo: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+  },
+  dashboardName: {
+    color: AuthPalette.text,
+    fontFamily: authDisplayFont,
+    fontSize: 12,
     fontWeight: '700',
-    flex: 1,
   },
-  billDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  dashboardWallet: {
+    width: 25,
+    height: 25,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: AuthPalette.field,
+  },
+  dashboardTitle: {
+    color: AuthPalette.text,
+    fontFamily: authDisplayFont,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  dashboardRow: {
+    flexDirection: 'row',
+    gap: 7,
+  },
+  dashboardTile: {
+    flex: 1,
+    minHeight: 53,
+    borderRadius: 12,
+    gap: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: AuthPalette.field,
+  },
+  serviceLabel: {
+    color: AuthPalette.text,
+    fontFamily: authBodyFont,
+    fontSize: 9.2,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  walletBacking: {
+    width: 212,
+    height: 110,
+    left: 54,
+    top: 67,
+    borderRadius: 18,
+    transform: [{ rotate: '7deg' }],
   },
   walletCard: {
-    overflow: 'hidden',
-    backgroundColor: '#145291',
-    padding: 16,
-  },
-  walletHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    left: 44,
+    top: 51,
+    width: 223,
+    height: 111,
     justifyContent: 'space-between',
+    padding: 15,
+    transform: [{ rotate: '-5deg' }],
   },
-  walletOrbit: {
+  walletLabel: {
+    color: AuthPalette.white,
+    fontFamily: authBodyFont,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  walletBalance: {
+    color: AuthPalette.white,
+    fontFamily: authDisplayFont,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '700',
+    fontSize: 25,
+    letterSpacing: -0.55,
+  },
+  walletAccent: {
     position: 'absolute',
-    right: -38,
-    top: 4,
-    width: 132,
-    height: 132,
-    borderRadius: 66,
+    right: 17,
+    top: 16,
+    width: 32,
+    height: 18,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(155, 223, 255, 0.25)',
+    borderColor: 'rgba(255, 255, 255, 0.46)',
   },
-  walletOrbitInner: {
-    right: -54,
-    top: 17,
+  shield: {
+    width: 66,
+    height: 66,
+    top: 26,
+    right: 19,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '8deg' }],
   },
-  walletAmount: {
-    color: onboardingColors.text,
-    fontSize: 29,
-    fontWeight: '800',
-    marginTop: 8,
+  shieldFill: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: AuthPalette.field,
   },
-  receipt: {
-    backgroundColor: '#0B172B',
-    borderColor: '#2B425E',
-    borderWidth: 1,
-    borderRadius: 15,
-    padding: 10,
+  confirmation: {
+    left: 83,
+    top: 161,
+    width: 213,
+    minHeight: 50,
+    borderRadius: 17,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
+    paddingHorizontal: 11,
+    transform: [{ rotate: '3deg' }],
+  },
+  check: {
+    width: 29,
+    height: 29,
+    borderRadius: 10,
+    backgroundColor: 'rgba(18, 203, 118, 0.32)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmationLabel: {
+    flex: 1,
+    color: AuthPalette.text,
+    fontFamily: authBodyFont,
+    fontSize: 12.5,
+    fontWeight: '700',
   },
 });
