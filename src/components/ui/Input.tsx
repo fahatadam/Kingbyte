@@ -7,7 +7,8 @@ import {
   StyleSheet,
   ViewStyle,
 } from 'react-native';
-import { BrandPalette, Palette, Radius, Spacing } from '@/constants/theme';
+import { AuthPalette, authBodyFont } from '@/constants/auth-theme';
+import { Palette, Radius, Spacing } from '@/constants/theme';
 
 interface InputProps extends TextInputProps {
   ref?: React.Ref<TextInput>;
@@ -39,7 +40,7 @@ export function Input({
 
   return (
     <View style={[styles.container, auth && styles.authContainer, containerStyle]}>
-      {label ? <Text style={[styles.label, auth && styles.authLabel]}>{label}</Text> : null}
+      {label && !auth ? <Text style={styles.label}>{label}</Text> : null}
       <View
         style={[
           styles.inputWrapper,
@@ -52,7 +53,7 @@ export function Input({
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error || hint}
-          placeholderTextColor={auth ? '#879BB8' : Palette.textMuted}
+          placeholderTextColor={auth ? AuthPalette.placeholder : Palette.textMuted}
           underlineColorAndroid={auth ? 'transparent' : undefined}
           style={[styles.input, auth && styles.authInput, style]}
           onFocus={(e) => {
@@ -121,38 +122,36 @@ const styles = StyleSheet.create({
   authContainer: {
     marginBottom: 0,
   },
-  authLabel: {
-    color: BrandPalette.text,
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
   authWrapper: {
-    minHeight: 53,
+    minHeight: 44,
     height: 'auto',
-    borderRadius: 13,
-    backgroundColor: BrandPalette.input,
-    borderColor: BrandPalette.border,
+    paddingHorizontal: 15,
+    borderRadius: 18,
+    backgroundColor: AuthPalette.field,
+    borderColor: 'transparent',
   },
   authFocused: {
-    borderColor: BrandPalette.cyan,
+    boxShadow: `0 0 0 2px ${AuthPalette.focus}`,
   },
   authErrorWrapper: {
-    borderColor: BrandPalette.error,
+    borderColor: AuthPalette.error,
   },
   authInput: {
     minWidth: 0,
-    color: BrandPalette.text,
-    paddingVertical: 13,
-    fontSize: 16,
+    color: AuthPalette.text,
+    paddingVertical: 9,
+    fontFamily: authBodyFont,
+    fontSize: 14,
+    lineHeight: 20,
   },
   authErrorText: {
-    color: BrandPalette.error,
+    color: AuthPalette.error,
+    fontFamily: authBodyFont,
     marginTop: 5,
     lineHeight: 18,
   },
   hint: {
-    color: BrandPalette.muted,
+    color: AuthPalette.muted,
     fontSize: 12,
     lineHeight: 18,
     marginTop: 5,

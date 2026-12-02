@@ -10,6 +10,7 @@ export const authMessages = {
   weakPassword: 'Choose a stronger password. Try a longer passphrase.',
   code: 'That code is invalid or expired. Check the code or request a new one.',
   resend: 'Unable to send a code right now. Try again in a moment.',
+  recovery: 'Unable to request password reset instructions. Try again in a moment.',
   rateLimit: 'Too many attempts. Wait a moment before trying again.',
   unavailable: 'Kingbyte could not complete the request. Check your connection and try again.',
 } as const;
@@ -83,6 +84,13 @@ async function requestAuth(
 
 export function signIn(email: string, password: string) {
   return requestAuth(() => supabase.auth.signInWithPassword({ email, password }), 'credentials');
+}
+
+export function requestPasswordReset(email: string) {
+  return requestAuth(async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    return { error: error?.code === 'user_not_found' ? null : error };
+  }, 'recovery');
 }
 
 export async function signUp({ email, password, fullName, phone, referralCode }: Registration): Promise<RegistrationResult> {

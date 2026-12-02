@@ -1,15 +1,14 @@
 import { router } from 'expo-router';
-import { Mail, Phone, Tag, User } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import type { TextInput } from 'react-native';
+import { StyleSheet, Text, View, type TextInput } from 'react-native';
 
-import { AuthAction, AuthNotice, AuthScreen } from '@/components/auth/AuthScreen';
+import { AuthFooter, AuthNotice, AuthScreen } from '@/components/auth/AuthScreen';
 import { EmailVerification } from '@/components/auth/EmailVerification';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { useAuthRequest } from '@/components/auth/use-auth-request';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { BrandPalette } from '@/constants/theme';
+import { AuthPalette, authBodyFont } from '@/constants/auth-theme';
 import { useAuth } from '@/hooks/use-auth';
 import {
   authMessages,
@@ -30,11 +29,43 @@ const emptyDraft: RegistrationDraft = {
 
 type Field = keyof RegistrationDraft;
 
+const strength = [
+  { label: 'Too weak', color: '#EE0F1F' },
+  { label: 'Weak', color: '#EE0F1F' },
+  { label: 'Fair', color: '#FF6900' },
+  { label: 'Good', color: '#F0B100' },
+  { label: 'Strong', color: '#00C951' },
+];
+
+function PasswordStrength({ password }: { password: string }) {
+  const meetsMinimum = password.length >= minimumPasswordLength;
+  const score = meetsMinimum
+    ? 1 + Number(/[a-z]/.test(password) && /[A-Z]/.test(password))
+      + Number(/\d/.test(password)) + Number(/[^a-zA-Z0-9]/.test(password))
+    : 1;
+
+  return (
+    <View style={styles.strength}>
+      <View aria-hidden style={styles.strengthTrack}>
+        {strength.slice(1).map(({ label }, index) => (
+          <View
+            key={label}
+            style={[styles.strengthBar, index < score && { backgroundColor: strength[score].color }]}
+          />
+        ))}
+      </View>
+      <Text style={styles.strengthNote}>
+        Strength: <Text style={styles.strengthLabel}>{strength[score].label}</Text>
+        {' — use 8+ chars, upper & lower case, numbers and symbols.'}
+      </Text>
+    </View>
+  );
+}
+
 export default function RegisterScreen() {
   const { signUp } = useAuth();
   const [draft, setDraft] = useState(emptyDraft);
   const [submitted, setSubmitted] = useState(false);
-  const [showReferral, setShowReferral] = useState(false);
   const [issue, setIssue] = useState<AuthIssue | null>(null);
   const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
   const fullNameRef = useRef<TextInput>(null);
@@ -96,47 +127,31 @@ export default function RegisterScreen() {
   }
 
   if (verificationEmail) {
-    return (
-      <EmailVerification
-        email={verificationEmail}
-        onBack={() => router.replace('/(auth)/login')}
-      />
-    );
+    return <EmailVerification email={verificationEmail} onBack={() => setVerificationEmail(null)} />;
   }
 
   return (
     <AuthScreen
       title="Create your account"
-      description="Buy data, top up airtime and pay bills."
-      mode="register"
-      busy={busy}>
+      description="Start in under a minute. We'll email you a 6-digit verification code."
+      footer={(
+        <AuthFooter
+          prompt="Already have an account?"
+          label="Sign in"
+          disabled={busy}
+          onPress={() => router.replace('/(auth)/login')}
+        />
+      )}>
       <Input
         ref={fullNameRef}
         {...fieldProps('fullName')}
         appearance="auth"
         label="Full name"
-        placeholder="Amina Bello"
+        placeholder="Full name"
         autoComplete="name"
         autoCapitalize="words"
         returnKeyType="next"
         submitBehavior="submit"
-        leftIcon={<User size={18} color={BrandPalette.muted} />}
-        onSubmitEditing={() => focus('email')}
-      />
-      <Input
-        ref={emailRef}
-        {...fieldProps('email')}
-        appearance="auth"
-        label="Email address"
-        placeholder="you@example.com"
-        autoComplete="email"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        returnKeyType="next"
-        submitBehavior="submit"
-        leftIcon={<Mail size={18} color={BrandPalette.muted} />}
         onSubmitEditing={() => focus('phone')}
       />
       <Input
@@ -144,55 +159,94 @@ export default function RegisterScreen() {
         {...fieldProps('phone')}
         appearance="auth"
         label="Phone number"
-        placeholder="0801 234 5678"
+        placeholder="Phone (08012345678)"
         autoComplete="tel"
         keyboardType="phone-pad"
         returnKeyType="next"
         submitBehavior="submit"
-        leftIcon={<Phone size={18} color={BrandPalette.muted} />}
+        onSubmitEditing={() => focus('email')}
+      />
+      <Input
+        ref={emailRef}
+        {...fieldProps('email')}
+        appearance="auth"
+        label="Email address"
+        placeholder="Email"
+        autoComplete="email"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        spellCheck={false}
+        returnKeyType="next"
+        submitBehavior="submit"
         onSubmitEditing={() => focus('password')}
       />
       <PasswordField
         ref={passwordRef}
         {...fieldProps('password')}
         label="Password"
-        placeholder="Create a password"
-        hint={`Use at least ${minimumPasswordLength} characters. A longer passphrase is harder to guess.`}
+        placeholder="Password (min 8)"
         autoComplete="new-password"
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => focus('confirmPassword')}
       />
+      {draft.password ? <PasswordStrength password={draft.password} /> : null}
       <PasswordField
         ref={confirmPasswordRef}
         {...fieldProps('confirmPassword')}
         label="Confirm password"
-        placeholder="Repeat your password"
+        placeholder="Confirm password"
         autoComplete="new-password"
-        returnKeyType={showReferral ? 'next' : 'go'}
-        submitBehavior={showReferral ? 'submit' : 'blurAndSubmit'}
-        onSubmitEditing={showReferral ? () => focus('referralCode') : submit}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => focus('referralCode')}
       />
-      {showReferral ? (
-        <Input
-          ref={referralCodeRef}
-          {...fieldProps('referralCode')}
-          appearance="auth"
-          label="Referral code (optional)"
-          placeholder="Enter referral code"
-          autoFocus
-          autoCapitalize="characters"
-          autoCorrect={false}
-          spellCheck={false}
-          returnKeyType="go"
-          leftIcon={<Tag size={18} color={BrandPalette.muted} />}
-          onSubmitEditing={submit}
-        />
-      ) : (
-        <AuthAction label="Add a referral code" onPress={() => setShowReferral(true)} disabled={busy} />
-      )}
+      <Input
+        ref={referralCodeRef}
+        {...fieldProps('referralCode')}
+        appearance="auth"
+        label="Referral code (optional)"
+        placeholder="Referral code (optional)"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        spellCheck={false}
+        returnKeyType="go"
+        style={styles.referral}
+        onSubmitEditing={submit}
+      />
       {issue && <AuthNotice message={authMessages[issue]} />}
-      <Button title="Create account" variant="brand" size="lg" loading={busy} onPress={submit} />
+      <Button title="Send verification code" variant="brand" size="lg" loading={busy} onPress={submit} />
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  strength: {
+    gap: 4,
+  },
+  strengthTrack: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  strengthBar: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: AuthPalette.field,
+  },
+  strengthNote: {
+    color: AuthPalette.muted,
+    fontFamily: authBodyFont,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  strengthLabel: {
+    color: AuthPalette.text,
+    fontWeight: '500',
+  },
+  referral: {
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+  },
+});

@@ -1,5 +1,8 @@
 import { Stack } from 'expo-router';
+import { AuthPalette } from '@/constants/auth-theme';
 import { BrandPalette } from '@/constants/theme';
+
+const authOptions = { contentStyle: { backgroundColor: AuthPalette.background } };
 
 export default function AuthLayout() {
   return (
@@ -10,8 +13,8 @@ export default function AuthLayout() {
         animation: 'fade',
       }}>
       <Stack.Screen name="onboarding" />
-      <Stack.Screen name="login" />
-      <Stack.Screen name="register" />
+      <Stack.Screen name="login" options={authOptions} />
+      <Stack.Screen name="register" options={authOptions} />
     </Stack>
   );
 }

@@ -9,6 +9,7 @@ import {
   TextStyle,
 } from 'react-native';
 import { BrandPalette, Palette, Radius, Spacing } from '@/constants/theme';
+import { AuthPalette, authBodyFont, authGradient } from '@/constants/auth-theme';
 
 interface ButtonProps {
   title: string;
@@ -44,8 +45,8 @@ export function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        styles[variant],
         styles[`size_${size}`],
+        styles[variant],
         pressed && !isDisabled && styles[`pressed_${variant}`],
         isDisabled && styles.disabled,
         style,
@@ -53,7 +54,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'accent' || variant === 'brand' ? BrandPalette.background : Palette.white}
+          color={variant === 'accent' ? BrandPalette.background : Palette.white}
         />
       ) : (
         <View style={styles.contentRow}>
@@ -61,8 +62,8 @@ export function Button({
           <Text
             style={[
               styles.textBase,
-              styles[`text_${variant}`],
               styles[`textSize_${size}`],
+              styles[`text_${variant}`],
               textStyle,
             ]}>
             {title}
@@ -107,10 +108,14 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.goldDark,
   },
   brand: {
-    backgroundColor: BrandPalette.mint,
+    ...authGradient,
+    minHeight: 44,
+    height: 'auto',
+    borderRadius: 18,
+    paddingVertical: 8,
   },
   pressed_brand: {
-    backgroundColor: BrandPalette.mintPressed,
+    opacity: 0.9,
   },
   outline: {
     backgroundColor: 'transparent',
@@ -142,8 +147,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   text_brand: {
-    color: BrandPalette.background,
-    fontWeight: '700',
+    color: AuthPalette.white,
+    fontFamily: authBodyFont,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
   },
   text_outline: {
     color: Palette.white,

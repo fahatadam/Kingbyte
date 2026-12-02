@@ -1,14 +1,14 @@
-import { Mail } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import type { TextInput } from 'react-native';
+import { StyleSheet, View, type TextInput } from 'react-native';
 
-import { AuthAction, AuthNotice, AuthScreen } from '@/components/auth/AuthScreen';
+import { AuthAction, AuthFooter, AuthNotice, AuthScreen } from '@/components/auth/AuthScreen';
 import { EmailVerification } from '@/components/auth/EmailVerification';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { PasswordRecovery } from '@/components/auth/PasswordRecovery';
 import { useAuthRequest } from '@/components/auth/use-auth-request';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { BrandPalette } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { authMessages, isValidEmail, type AuthIssue } from '@/lib/auth';
 
@@ -19,6 +19,7 @@ export default function LoginScreen() {
   const [checked, setChecked] = useState<'sign-in' | 'email' | null>(null);
   const [issue, setIssue] = useState<AuthIssue | null>(null);
   const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
   const { pending, run } = useAuthRequest<'sign-in'>();
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -67,17 +68,27 @@ export default function LoginScreen() {
     return <EmailVerification email={verificationEmail} onBack={() => setVerificationEmail(null)} />;
   }
 
+  if (recovering) {
+    return <PasswordRecovery email={email} onChangeEmail={setEmail} onBack={() => setRecovering(false)} />;
+  }
+
   return (
     <AuthScreen
       title="Welcome back"
-      description="Sign in to manage your wallet, top-ups and bills."
-      mode="login"
-      busy={busy}>
+      description="Sign in to manage your wallet & transactions."
+      footer={(
+        <AuthFooter
+          prompt="New to Kingbyte?"
+          label="Create one"
+          disabled={busy}
+          onPress={() => router.replace('/(auth)/register')}
+        />
+      )}>
       <Input
         ref={emailRef}
         appearance="auth"
         label="Email address"
-        placeholder="you@example.com"
+        placeholder="Email"
         keyboardType="email-address"
         autoComplete="email"
         autoCapitalize="none"
@@ -88,7 +99,6 @@ export default function LoginScreen() {
         value={email}
         editable={!busy}
         error={checked && !validEmail ? 'Enter a valid email address.' : undefined}
-        leftIcon={<Mail size={18} color={BrandPalette.muted} />}
         onChangeText={(value) => {
           setEmail(value);
           setIssue(null);
@@ -98,7 +108,7 @@ export default function LoginScreen() {
       <PasswordField
         ref={passwordRef}
         label="Password"
-        placeholder="Enter your password"
+        placeholder="Password (min 8)"
         autoComplete="current-password"
         returnKeyType="go"
         value={password}
@@ -110,9 +120,30 @@ export default function LoginScreen() {
         }}
         onSubmitEditing={submit}
       />
+      <View style={styles.forgot}>
+        <AuthAction
+          label="Forgot password?"
+          small
+          disabled={busy}
+          onPress={() => {
+            setPassword('');
+            setIssue(null);
+            setChecked(null);
+            setRecovering(true);
+          }}
+        />
+      </View>
       {issue && <AuthNotice message={authMessages[issue]} />}
+      {issue === 'credentials' && <AuthAction label="Verify your email" onPress={openVerification} disabled={busy} />}
       <Button title="Sign in" variant="brand" size="lg" loading={busy} onPress={submit} />
-      <AuthAction label="Verify your email" onPress={openVerification} disabled={busy} />
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  forgot: {
+    minHeight: 24,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+});
