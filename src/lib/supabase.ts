@@ -25,7 +25,7 @@ const ExpoSecureStoreAdapter = {
 
 export const supabase = createClient<Database>(
   Config.supabaseUrl,
-  Config.supabaseAnonKey,
+  Config.supabasePublishableKey,
   {
     auth: {
       storage: Platform.OS !== 'web' ? ExpoSecureStoreAdapter : undefined,

@@ -69,7 +69,7 @@ export default function LoginScreen() {
   }
 
   if (recovering) {
-    return <PasswordRecovery email={email} onChangeEmail={setEmail} onBack={() => setRecovering(false)} />;
+    return <PasswordRecovery onBack={() => setRecovering(false)} />;
   }
 
   return (

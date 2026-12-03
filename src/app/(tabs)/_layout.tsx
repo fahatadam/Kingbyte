@@ -1,57 +1,65 @@
-import React from 'react';
 import { Tabs } from 'expo-router';
-import { Home, Zap, Receipt, User } from 'lucide-react-native';
-import { Palette, Spacing } from '@/constants/theme';
-import { Platform, View, StyleSheet } from 'react-native';
+import { Grid2X2, House, ReceiptText, UserRound, type LucideIcon } from 'lucide-react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { DashboardColors, dashboardStyles } from '@/constants/dashboard-theme';
+import { Radius } from '@/constants/theme';
+
+const tabs = [
+  { name: 'index', title: 'Home', icon: House },
+  { name: 'services', title: 'Services', icon: Grid2X2 },
+  { name: 'transactions', title: 'Transactions', icon: ReceiptText },
+  { name: 'profile', title: 'Profile', icon: UserRound },
+] as const;
+
+function TabIcon({ icon: Icon, focused }: { icon: LucideIcon; focused: boolean }) {
+  return (
+    <View style={[styles.icon, focused && styles.selected]}>
+      <Icon size={20} color={focused ? DashboardColors.primary : DashboardColors.muted} strokeWidth={focused ? 2.25 : 1.75} />
+    </View>
+  );
+}
 
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Palette.gold,
-        tabBarInactiveTintColor: Palette.textMuted,
-        tabBarStyle: {
-          backgroundColor: Palette.midnightSlate,
-          borderTopColor: Palette.cardBorder,
-          borderTopWidth: 1,
-          height: Platform.OS === 'android' ? 68 : 88,
-          paddingBottom: Platform.OS === 'android' ? 10 : 28,
-          paddingTop: 10,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-        },
+        sceneStyle: dashboardStyles.screen,
+        tabBarActiveTintColor: DashboardColors.primary,
+        tabBarInactiveTintColor: DashboardColors.muted,
+        tabBarLabelPosition: 'below-icon',
+        tabBarStyle: [styles.bar, { height: 61 + bottom }],
       }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size }) => <Home color={color} size={22} />,
-        }}
-      />
-      <Tabs.Screen
-        name="services"
-        options={{
-          title: 'Services',
-          tabBarIcon: ({ color, size }) => <Zap color={color} size={22} />,
-        }}
-      />
-      <Tabs.Screen
-        name="transactions"
-        options={{
-          title: 'History',
-          tabBarIcon: ({ color, size }) => <Receipt color={color} size={22} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => <User color={color} size={22} />,
-        }}
-      />
+      {tabs.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            tabBarAccessibilityLabel: title,
+            tabBarIcon: ({ focused }) => <TabIcon icon={icon} focused={focused} />,
+            tabBarLabel: ({ color, focused }) => (
+              <Text maxFontSizeMultiplier={width < 360 ? 1 : 1.15} style={[styles.label, { color }, focused && styles.activeLabel]}>
+                {title}
+              </Text>
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { backgroundColor: DashboardColors.white, borderTopColor: DashboardColors.border, borderTopWidth: 1 },
+  icon: { ...dashboardStyles.center, borderRadius: Radius.full, width: 48, height: 28 },
+  selected: { backgroundColor: DashboardColors.softBlue },
+  label: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
+  activeLabel: { fontWeight: '700' },
+});

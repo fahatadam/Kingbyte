@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { View, ActivityIndicator } from 'react-native';
 import { Palette } from '@/constants/theme';
+import { DashboardColors } from '@/constants/dashboard-theme';
 import { completeOnboarding } from '@/lib/onboarding-preference';
 
 SplashScreen.preventAutoHideAsync();
@@ -40,7 +41,10 @@ function RootNavigator() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Palette.deepNavy } }}>
+    <Stack screenOptions={{
+      headerShown: false,
+      contentStyle: { backgroundColor: signedIn ? DashboardColors.canvas : Palette.deepNavy },
+    }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -50,6 +54,8 @@ function RootNavigator() {
         <Stack.Screen name="data" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="electricity" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="cable" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="referrals" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen
           name="fund-wallet"
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}

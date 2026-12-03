@@ -2,6 +2,23 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
+## Kingbyte dashboard
+
+Android and the Kingbyte website share the Supabase project configured in `src/constants/config.ts`. After upgrading from the earlier Android build, sign in with your Kingbyte website account. Your website profile, wallet, and transaction history are available in the app. Android sign-out ends the app session on this device. Accounts and records from the former Android project require a separate migration.
+
+| Dashboard feature | Mobile data source |
+| --- | --- |
+| Name, tier, referral code | `profiles` for the signed-in account |
+| Profile photo | The account’s folder in the private `avatars` bucket |
+| Balance, wallet status, masked virtual account | `wallets` |
+| Transaction totals, recent activity, and history | `transactions` with `wallet_ledger` for transfer and adjustment direction |
+| Notification inbox and unread count | `notifications`, with a status update to `read_at` |
+| Airtime, data, electricity, and cable catalog | Active `service_products` and, for billers, active `bills` |
+
+Fund Wallet opens the website wallet in the system browser, and Forgot password opens the website’s account recovery flow. Users sign in on the website if prompted. The dashboard reloads the shared wallet balance and transactions when Home regains focus. Service listings are available to browse, and native payment submission requires an authenticated mobile API for server-side validation, idempotency, and provider settlement.
+
+Use two dedicated test accounts and a signed-out session on staging to verify the shared project’s row-level security. Check ownership for profiles, wallets, ledger entries, transactions, notifications, and the private avatar bucket. Verify that the provider settled a website payment before comparing the wallet balance on Android.
+
 ## Get started
 
 1. Install dependencies

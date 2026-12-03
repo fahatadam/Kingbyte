@@ -3,14 +3,19 @@ import type { Session, User } from '@supabase/supabase-js';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import { signIn, signUp } from '@/lib/auth';
+import { accountRequest } from '@/lib/account-request';
 import { supabase } from '@/lib/supabase';
-import type { Database } from '@/types/database.types';
+import type { Tables } from '@/types/database.types';
 
-type Profile = Database['public']['Tables']['profiles']['Row'];
+type Profile = Pick<
+  Tables<'profiles'>,
+  'id' | 'full_name' | 'email' | 'phone' | 'avatar_url' | 'agent_tier' | 'referral_code' | 'status'
+>;
 
 type Account = {
   userId: string;
   profile: Profile | null;
+  profileError: boolean;
   roles: string[];
 };
 
@@ -18,6 +23,8 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
+  profileError: boolean;
+  profileLoading: boolean;
   roles: string[];
   loading: boolean;
   refreshProfile: () => Promise<void>;
@@ -75,19 +82,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const request = new AbortController();
     profileRequest.current = request;
 
-    await Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).abortSignal(request.signal).maybeSingle(),
-      supabase.from('user_roles').select('role').eq('user_id', userId).abortSignal(request.signal),
-    ]).then(([profile, roles]) => {
+    await accountRequest(request.signal, async (signal) => {
+      const [profile, roles] = await Promise.all([
+        supabase.from('profiles')
+          .select('id,full_name,email,phone,avatar_url,agent_tier,referral_code,status')
+          .eq('id', userId)
+          .abortSignal(signal)
+          .maybeSingle(),
+        supabase.from('user_roles').select('role').eq('user_id', userId).abortSignal(signal),
+      ]);
+      return {
+        userId,
+        profile: profile.data ?? null,
+        profileError: Boolean(profile.error),
+        roles: roles.data?.map(({ role }) => role) ?? [],
+      };
+    }).then((nextAccount) => {
       if (!request.signal.aborted) {
-        setAccount({
-          userId,
-          profile: profile.data ?? null,
-          roles: roles.data?.map(({ role }) => role) ?? [],
-        });
+        setAccount(nextAccount);
       }
     }, () => {
-      // The session remains usable if profile data is temporarily unavailable.
+      if (!request.signal.aborted) setAccount({ userId, profile: null, profileError: true, roles: [] });
     });
   }, [userId]);
 
@@ -97,7 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshProfile]);
 
   async function signOut() {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) throw error;
   }
 
   const currentAccount = account?.userId === userId ? account : null;
@@ -108,6 +124,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         user,
         profile: currentAccount?.profile ?? null,
+        profileError: currentAccount?.profileError ?? false,
+        profileLoading: Boolean(userId && !currentAccount),
         roles: currentAccount?.roles ?? [],
         loading,
         refreshProfile,
